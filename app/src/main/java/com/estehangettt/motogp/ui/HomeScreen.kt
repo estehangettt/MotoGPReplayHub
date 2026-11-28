@@ -11,9 +11,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
@@ -67,47 +66,54 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
+                modifier = Modifier.fillMaxSize().padding(paddingValues)
             ) {
                 // --- TOP BAR ---
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_motogp_logo),
-                        contentDescription = "Logo",
-                        modifier = Modifier.height(32.dp),
-                        colorFilter = ColorFilter.tint(Color.White)
-                    )
-                    IconButton(onClick = { }, modifier = Modifier.background(GlassWhite, RoundedCornerShape(50))) {
-                        Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.White)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_motogp_logo),
+                            contentDescription = "Logo",
+                            modifier = Modifier.height(28.dp),
+                            colorFilter = ColorFilter.tint(Color.White)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Replay Hub ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
+                        Text("Pro", color = activeColor, fontSize = 20.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
+                    }
+                    IconButton(
+                        onClick = { }, 
+                        modifier = Modifier.size(44.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(50))
+                    ) {
+                        Icon(Icons.Outlined.Search, contentDescription = "Search", tint = Color.White)
                     }
                 }
 
                 // --- HERO BANNER ---
                 if (events.isNotEmpty()) {
-                    Box(modifier = Modifier.height(300.dp)) {
+                    Box(modifier = Modifier.height(320.dp)) {
                         HorizontalPager(state = pagerState) { page ->
-                            val event = events[page]
-                            HeroCard(event = event)
+                            HeroCard(event = events[page], activeColor = activeColor)
                         }
                         
+                        // Dots Indicator (Dibikin lebih rapi)
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            repeat(events.size) { iteration ->
-                                val color = if (pagerState.currentPage == iteration) activeColor else Color.White.copy(alpha = 0.4f)
+                            // Cuma nampilin 5 dot di tengah biar gak penuh
+                            repeat(minOf(events.size, 5)) { iteration ->
+                                val isCurrent = pagerState.currentPage == iteration || (pagerState.currentPage > 2 && iteration == 2)
                                 Box(
                                     modifier = Modifier
-                                        .width(if (pagerState.currentPage == iteration) 20.dp else 12.dp)
-                                        .height(4.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(color)
+                                        .width(if (isCurrent) 18.dp else 6.dp)
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (isCurrent) activeColor else Color.White.copy(alpha = 0.4f))
                                 )
                             }
                         }
@@ -115,13 +121,13 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                 }
 
                 // --- DROPDOWN KACA ---
-                Column(modifier = Modifier.padding(16.dp)) {
-                    DropdownGlass(text = "Season: 2026", icon = Icons.Default.ArrowDropDown, onClick = {})
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    DropdownGlass(text = "Season: 2026", icon = Icons.Outlined.CalendarToday, onClick = {})
                     Spacer(modifier = Modifier.height(10.dp))
                     selectedEvent?.let {
                         DropdownGlass(
                             text = "${it.name.take(3).uppercase()} · ${it.circuit?.name ?: it.name}",
-                            icon = Icons.Default.ArrowDropDown,
+                            icon = Icons.Outlined.Flag,
                             onClick = {}
                         )
                     }
@@ -153,11 +159,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                             sesi = sesi,
                             event = selectedEvent,
                             activeColor = activeColor,
-                            onClick = {
-                                if (selectedEvent != null) {
-                                    onEventClick(selectedEvent!!, 1)
-                                }
-                            }
+                            onClick = { if (selectedEvent != null) onEventClick(selectedEvent!!, 1) }
                         )
                     }
                 }
@@ -167,7 +169,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
 }
 
 @Composable
-fun HeroCard(event: EventResponse) {
+fun HeroCard(event: EventResponse, activeColor: Color) {
     val topImageUrl = event.assets?.find { it.type == "TOP" || it.type == "BACKGROUND" }?.path
     Box(modifier = Modifier.fillMaxSize()) {
         if (topImageUrl != null) {
@@ -180,30 +182,39 @@ fun HeroCard(event: EventResponse) {
         }
         Box(
             modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(colors = listOf(Color.Transparent, DarkBg))
+                Brush.verticalGradient(colors = listOf(Color.Transparent, DarkBg.copy(alpha = 0.8f), DarkBg))
             )
         )
         
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(24.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 24.dp, vertical = 32.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.width(4.dp).height(24.dp).background(LocalAccent.current.motogp))
-                Spacer(modifier = Modifier.width(8.dp))
+                // Garis miring (skewed)
+                Box(
+                    modifier = Modifier
+                        .width(6.dp)
+                        .height(28.dp)
+                        .graphicsLayer { rotationZ = -15f } // Efek miring
+                        .background(activeColor)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = event.circuit?.name ?: event.name,
                     color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     fontStyle = FontStyle.Italic,
+                    lineHeight = 28.sp,
                     maxLines = 2
                 )
             }
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "${event.name} · ${event.date_start?.take(10) ?: ""}",
-                color = TextMuted,
+                text = "${event.name.uppercase()} · ${event.date_start?.take(10) ?: ""}",
+                color = Color.LightGray,
                 fontSize = 12.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -214,37 +225,38 @@ fun DropdownGlass(text: String, icon: androidx.compose.ui.graphics.vector.ImageV
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .glassmorphism(cornerRadius = 16)
+            .height(58.dp)
+            .glassmorphism(cornerRadius = 18, backgroundColor = Color(0xFF131317).copy(alpha = 0.6f))
             .bouncyClickable { onClick() }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Icon(icon, contentDescription = null, tint = Color.White)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = Color.White)
         }
     }
 }
 
-// KUNCI PERBAIKANNYA: Tambahin "RowScope." sebelum nama fungsi
 @Composable
 fun RowScope.CategoryTab(title: String, id: String, selectedId: String, activeColor: Color, onClick: () -> Unit) {
     val isSelected = id == selectedId
     Box(
         modifier = Modifier
-            .weight(1f) // Sekarang aman karena udah di dalam RowScope
-            .height(44.dp)
+            .weight(1f)
+            .height(46.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (isSelected) activeColor else GlassWhite)
+            .background(if (isSelected) activeColor else Color(0xFF131317).copy(alpha = 0.5f))
             .bouncyClickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = title,
             color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }
@@ -254,8 +266,8 @@ fun SessionCard(sesi: String, event: EventResponse?, activeColor: Color, onClick
     val imageUrl = event?.assets?.find { it.type == "TOP" }?.path
     Box(
         modifier = Modifier
-            .height(120.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(130.dp)
+            .clip(RoundedCornerShape(20.dp))
             .background(Color(0xFF131317))
             .bouncyClickable { onClick() }
     ) {
@@ -263,36 +275,43 @@ fun SessionCard(sesi: String, event: EventResponse?, activeColor: Color, onClick
             AsyncImage(
                 model = imageUrl, contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.3f,
+                alpha = 0.4f, // Biar gambarnya lebih berasa
                 modifier = Modifier.fillMaxSize()
             )
         }
-        Box(modifier = Modifier.fillMaxSize().background(Brush.linearGradient(listOf(activeColor.copy(alpha = 0.4f), Color.Transparent))))
+        // Gradient miring ala Claude
+        Box(modifier = Modifier.fillMaxSize().background(
+            Brush.linearGradient(
+                colors = listOf(activeColor.copy(alpha = 0.6f), Color.Transparent),
+                start = androidx.compose.ui.geometry.Offset(0f, 1000f),
+                end = androidx.compose.ui.geometry.Offset(500f, 0f)
+            )
+        ))
 
         Text(
             text = sesi,
             color = Color.White,
-            fontSize = 26.sp,
+            fontSize = 32.sp,
             fontWeight = FontWeight.Black,
             fontStyle = FontStyle.Italic,
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 12.dp)
         )
         Text(
             text = "Hasil & info",
-            color = TextMuted,
-            fontSize = 10.sp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 11.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp)
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(12.dp)
-                .size(28.dp)
+                .size(36.dp)
                 .clip(RoundedCornerShape(50))
                 .background(activeColor),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.ArrowForwardIos, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+            Icon(Icons.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.White)
         }
     }
 }
@@ -302,27 +321,29 @@ fun BottomNavBar(activeColor: Color) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .height(64.dp)
-            .glassmorphism(cornerRadius = 32)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .height(70.dp)
+            .glassmorphism(cornerRadius = 35, backgroundColor = Color(0xFF131317).copy(alpha = 0.8f))
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BottomNavItem("Home", true, activeColor)
-            BottomNavItem("Calendar", false, activeColor)
-            BottomNavItem("Standings", false, activeColor)
-            BottomNavItem("Library", false, activeColor)
-            BottomNavItem("More", false, activeColor)
+            BottomNavItem(Icons.Outlined.Home, "Home", true, activeColor)
+            BottomNavItem(Icons.Outlined.CalendarMonth, "Calendar", false, activeColor)
+            BottomNavItem(Icons.Outlined.BarChart, "Standings", false, activeColor)
+            BottomNavItem(Icons.Outlined.PlayCircleOutline, "Library", false, activeColor)
+            BottomNavItem(Icons.Outlined.MoreHoriz, "More", false, activeColor)
         }
     }
 }
 
 @Composable
-fun BottomNavItem(label: String, isActive: Boolean, activeColor: Color) {
+fun BottomNavItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, isActive: Boolean, activeColor: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = if (isActive) activeColor else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = label, tint = if (isActive) activeColor else TextMuted, modifier = Modifier.size(24.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(label, color = if (isActive) activeColor else TextMuted, fontSize = 11.sp, fontWeight = if(isActive) FontWeight.Bold else FontWeight.Normal)
     }
 }
