@@ -1,5 +1,6 @@
 package com.estehangettt.motogp.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,9 +33,8 @@ import coil.compose.AsyncImage
 import com.estehangettt.motogp.R
 import com.estehangettt.motogp.data.EventResponse
 import com.estehangettt.motogp.ui.theme.*
-import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventResponse, Int) -> Unit) {
     val events by viewModel.events.collectAsState()
@@ -42,7 +42,6 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
     val selectedEvent by viewModel.selectedEvent.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     
-    // Warna dinamis berdasarkan tab (MotoGP/Moto2/Moto3)
     val accents = LocalAccent.current
     val activeColor = when(selectedCategory) {
         "moto2" -> accents.moto2
@@ -51,9 +50,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
     }
 
     val pagerState = rememberPagerState(pageCount = { events.size })
-    val scope = rememberCoroutineScope()
 
-    // Sinkronisasi Pager dengan ViewModel
     LaunchedEffect(pagerState.currentPage) {
         if (events.isNotEmpty()) {
             viewModel.setEvent(events[pagerState.currentPage])
@@ -86,7 +83,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                         modifier = Modifier.height(32.dp),
                         colorFilter = ColorFilter.tint(Color.White)
                     )
-                    IconButton(onClick = { /* Fitur Search nanti */ }, modifier = Modifier.background(GlassWhite, RoundedCornerShape(50))) {
+                    IconButton(onClick = { }, modifier = Modifier.background(GlassWhite, RoundedCornerShape(50))) {
                         Icon(Icons.Default.Search, contentDescription = "Search", tint = Color.White)
                     }
                 }
@@ -99,7 +96,6 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                             HeroCard(event = event)
                         }
                         
-                        // Dots Indicator
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -118,7 +114,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                     }
                 }
 
-                // --- DROPDOWN KACA (Season & GP) ---
+                // --- DROPDOWN KACA ---
                 Column(modifier = Modifier.padding(16.dp)) {
                     DropdownGlass(text = "Season: 2026", icon = Icons.Default.ArrowDropDown, onClick = {})
                     Spacer(modifier = Modifier.height(10.dp))
@@ -131,7 +127,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                     }
                 }
 
-                // --- TABS (MotoGP/Moto2/Moto3) ---
+                // --- TABS ---
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -159,7 +155,6 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel(), onEventClick: (EventRespo
                             activeColor = activeColor,
                             onClick = {
                                 if (selectedEvent != null) {
-                                    // Nanti kita sambungin ke Scraper & Detail Screen
                                     onEventClick(selectedEvent!!, 1)
                                 }
                             }
@@ -183,14 +178,12 @@ fun HeroCard(event: EventResponse) {
                 modifier = Modifier.fillMaxSize()
             )
         }
-        // Gradient Overlay
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(colors = listOf(Color.Transparent, DarkBg))
             )
         )
         
-        // Teks
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(24.dp)
         ) {
@@ -234,12 +227,13 @@ fun DropdownGlass(text: String, icon: androidx.compose.ui.graphics.vector.ImageV
     }
 }
 
+// KUNCI PERBAIKANNYA: Tambahin "RowScope." sebelum nama fungsi
 @Composable
-fun CategoryTab(title: String, id: String, selectedId: String, activeColor: Color, onClick: () -> Unit) {
+fun RowScope.CategoryTab(title: String, id: String, selectedId: String, activeColor: Color, onClick: () -> Unit) {
     val isSelected = id == selectedId
     Box(
         modifier = Modifier
-            .weight(1f)
+            .weight(1f) // Sekarang aman karena udah di dalam RowScope
             .height(44.dp)
             .clip(RoundedCornerShape(50))
             .background(if (isSelected) activeColor else GlassWhite)
@@ -289,7 +283,6 @@ fun SessionCard(sesi: String, event: EventResponse?, activeColor: Color, onClick
             fontSize = 10.sp,
             modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
         )
-        // Tombol Arrow
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -306,7 +299,6 @@ fun SessionCard(sesi: String, event: EventResponse?, activeColor: Color, onClick
 
 @Composable
 fun BottomNavBar(activeColor: Color) {
-    // Floating Bottom Nav
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -330,7 +322,6 @@ fun BottomNavBar(activeColor: Color) {
 
 @Composable
 fun BottomNavItem(label: String, isActive: Boolean, activeColor: Color) {
-    // Sederhana dulu, nanti kita tambahin Icon
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = if (isActive) activeColor else TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
